@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PaleoLens — 돌이 들려주는 옛날 날씨</title>
+  <style>
+    /* ==========================================================================
+       1. Neo-Pop Candy Pastel Design Tokens
+       ========================================================================== */
+    :root {
+      --outer-bg: #A4B6F7;
+      --outer-star: #93A7F3;
+      --shell-bg: #FFFFFF;
+
+      --lime: #C8EE72;
+      --pink: #F79BE1;
+      --peri: #9EB5FA;
+      --yellow: #FDE68A;
+      --surface: #F3F5FB;
+      --border: #E5E8F2;
+
+      --ink: #18181B;
+      --ink-soft: #4B5060;
+      --ink-muted: #7B8194;
+
+      --radius-shell: 32px;
+      --radius-card: 24px;
+      --radius-md: 16px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--outer-bg);
+      color: var(--ink);
+      min-height: 100dvh;
+      padding: 24px 16px 110px;
+      position: relative;
+      overflow-x: hidden;
+      line-height: 1.5;
+    }
+
+    button, input {
+      font-family: inherit;
+    }
+
+    /* Decorative Oversized Pastel Starburst Background */
+    .outer-decor {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+
+    /* ==========================================================================
+       2. Centered Responsive App Shell (Max 960px Desktop, Fluid Mobile)
+       ========================================================================== */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--shell-bg);
+      border-radius: var(--radius-shell);
+      box-shadow: 0 28px 70px rgba(24, 38, 102, 0.22), 0 0 0 8px rgba(255, 255, 255, 0.24);
+      padding: 28px 28px 34px;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 10px 10px 96px;
+      }
+      .app-shell {
+        border-radius: 26px;
+        padding: 18px 16px 24px;
+        box-shadow: 0 14px 36px rgba(24, 38, 102, 0.16);
+      }
+    }
+
+    /* ==========================================================================
+       3. Header & Control Strips
+       ========================================================================== */
+    .app-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .brand-title {
+      font-size: 1.45rem;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-sub {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .pill-btn {
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 10px 16px;
+      font-size: 0.84rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: transform 0.14s ease, background 0.16s ease;
+      white-space: nowrap;
+    }
+    .pill-btn:active { transform: scale(0.96); }
+    .btn-dark { background: var(--ink); color: #FFFFFF; }
+    .btn-light { background: var(--surface); color: var(--ink); }
+    .btn-lime { background: var(--lime); color: var(--ink); }
+    .btn-white { background: rgba(255, 255, 255, 0.85); color: var(--ink); }
+
+    /* Horizontal Era Pill Strip (Reference Calendar Style) */
+    .era-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 4px 2px 12px;
+      scrollbar-width: none;
+    }
+    .era-strip::-webkit-scrollbar { display: none; }
+
+    .era-pill {
+      border: 1.5px solid transparent;
+      border-radius: 18px;
+      padding: 10px 14px;
+      min-width: 102px;
+      text-align: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      background: var(--surface);
+      color: var(--ink-soft);
+      transition: all 0.16s ease;
+    }
+    .era-pill:hover {
+      background: #E9EDF8;
+    }
+    .era-pill.active {
+      background: var(--ink);
+      color: #FFFFFF;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px rgba(24, 24, 27, 0.22);
+    }
+    .era-pill-top {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .era-pill-sub {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      opacity: 0.78;
+      margin-top: 2px;
+    }
+
+    /* ==========================================================================
+       4. Hero Ecosystem SVG & Neo-Pop Pastel Cards
+       ========================================================================== */
+    .hero-svg-box {
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      border: 2px solid var(--surface);
+      background: #EAF4FF;
+      margin-bottom: 18px;
+      position: relative;
+    }
+
+    .cards-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 780px) {
+      .cards-grid-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .cards-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+    }
+    @media (max-width: 720px) {
+      .cards-grid-2 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .pastel-card {
+      border-radius: var(--radius-card);
+      padding: 20px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .bg-lime { background: var(--lime); }
+    .bg-pink { background: var(--pink); }
+    .bg-peri { background: var(--peri); }
+    .bg-yellow { background: var(--yellow); }
+    .bg-surface { background: var(--surface); }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 1.02rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      font-size: 0.74rem;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.82);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .badge-dark {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .card-big {
+      font-size: 1.25rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+    }
+    .card-text {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: rgba(24, 24, 27, 0.82);
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.65);
+      overflow: hidden;
+      display: flex;
+    }
+    .bar-fill {
+      height: 100%;
+      transition: width 0.35s ease;
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      border-radius: var(--radius-card);
+      background: var(--yellow);
+      padding: 18px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    /* ==========================================================================
+       5. Tab Views, Sub-tabs, Sliders & Toggle Cards
+       ========================================================================== */
+    .tab-panel {
+      display: none;
+      animation: fadeUp 0.24s ease;
+    }
+    .tab-panel.active {
+      display: block;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .subtab-strip {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .subtab-strip::-webkit-scrollbar { display: none; }
+
+    .subtab-btn {
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 10px 16px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      background: var(--surface);
+      color: var(--ink-soft);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.16s ease;
+    }
+    .subtab-btn.active {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    .lab-panel {
+      display: none;
+      animation: fadeUp 0.22s ease;
+    }
+    .lab-panel.active {
+      display: block;
+    }
+
+    .pop-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.85);
+      outline: none;
+      cursor: pointer;
+    }
+    .pop-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--ink);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 3px 10px rgba(24, 24, 27, 0.25);
+      cursor: pointer;
+    }
+
+    /* Toggle Module Cards (Lab 4) */
+    .toggle-card {
+      border-radius: 20px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      transition: transform 0.14s ease, opacity 0.18s ease;
+      user-select: none;
+    }
+    .toggle-card:active { transform: scale(0.98); }
+    .toggle-card.off { opacity: 0.58; }
+
+    .switch-track {
+      width: 50px;
+      height: 28px;
+      border-radius: var(--radius-pill);
+      background: rgba(24, 24, 27, 0.22);
+      position: relative;
+      flex-shrink: 0;
+      transition: background 0.2s ease;
+    }
+    .toggle-card.on .switch-track {
+      background: var(--ink);
+    }
+    .switch-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      transition: transform 0.2s ease;
+    }
+    .toggle-card.on .switch-thumb {
+      transform: translateX(22px);
+    }
+
+    /* ==========================================================================
+       6. Data Table & Glossary (Tab 3)
+       ========================================================================== */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      background: #FFFFFF;
+      margin-bottom: 20px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      min-width: 520px;
+    }
+    th {
+      background: var(--surface);
+      padding: 12px 14px;
+      text-align: left;
+      font-weight: 900;
+      color: var(--ink);
+    }
+    td {
+      padding: 11px 14px;
+      border-top: 1px solid var(--surface);
+      font-weight: 700;
+      color: var(--ink-soft);
+    }
+    tr:hover td {
+      background: #FAFBFF;
+    }
+
+    /* ==========================================================================
+       7. Floating White Pill Bottom Navigation
+       ========================================================================== */
+    .bottom-nav-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 18px;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 40;
+      padding: 0 16px;
+    }
+    .bottom-nav {
+      pointer-events: auto;
+      background: #FFFFFF;
+      border-radius: var(--radius-pill);
+      padding: 7px 9px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 14px 36px rgba(24, 38, 102, 0.22), 0 0 0 1px rgba(24, 24, 27, 0.06);
+    }
+    .nav-item {
+      border: none;
+      background: transparent;
+      color: var(--ink-muted);
+      font-size: 0.86rem;
+      font-weight: 800;
+      padding: 11px 18px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .nav-item.active {
+      background: var(--ink);
+      color: #FFFFFF;
+    }
+
+    /* ==========================================================================
+       8. Clean Modal for Custom Data Input
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.48);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background: #FFFFFF;
+      border-radius: 28px;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(24, 24, 27, 0.28);
+      animation: fadeUp 0.2s ease;
+    }
+    .field-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 800;
+      margin-bottom: 5px;
+      color: var(--ink);
+    }
+    .field-input {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      border-radius: 14px;
+      padding: 11px 13px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--ink);
+      outline: none;
+      margin-bottom: 12px;
+    }
+    .field-input:focus {
+      border-color: var(--ink);
+      background: #FFFFFF;
+    }
+
+    /* ==========================================================================
+       9. SVG Animations
+       ========================================================================== */
+    @keyframes rainDrop {
+      0% { transform: translateY(-8px); opacity: 0; }
+      25% { opacity: 0.85; }
+      100% { transform: translateY(58px); opacity: 0; }
+    }
+    @keyframes co2Rise {
+      0% { transform: translateY(8px); opacity: 0; }
+      30% { opacity: 0.9; }
+      100% { transform: translateY(-24px); opacity: 0; }
+    }
+    @keyframes caveDrip {
+      0% { transform: translateY(0); opacity: 0; }
+      20% { opacity: 1; }
+      100% { transform: translateY(34px); opacity: 0; }
+    }
+    .anim-rain { animation: rainDrop 1.3s linear infinite; }
+    .anim-co2 { animation: co2Rise 2.1s ease-in-out infinite; }
+    .anim-drip { animation: caveDrip 1.7s ease-in infinite; }
+  </style>
+</head>
+<body>
+  <!-- Subtle Oversized Pastel Starburst Background -->
+  <div class="outer-decor" aria-hidden="true">
+    <svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;">
+      <polygon points="160,20 205,125 320,110 230,185 290,290 185,230 110,320 120,200 15,160 125,130" fill="#93A7F3" />
+      <polygon points="1270,80 1315,185 1430,170 1340,245 1400,350 1295,290 1220,380 1230,260 1125,220 1235,190" fill="#93A7F3" />
+      <polygon points="200,610 245,705 350,690 270,760 320,855 225,800 155,880 165,775 70,735 170,710" fill="#93A7F3" />
+      <polygon points="1220,620 1265,725 1380,710 1290,785 1350,890 1245,830 1170,920 1180,800 1075,760 1185,730" fill="#93A7F3" />
+    </svg>
+  </div>
+
+  <!-- ========================================================================
+       MAIN CENTERED WHITE APP SHELL
+       ======================================================================== -->
+  <main class="app-shell">
+    <!-- ======================================================================
+         TAB 1: 타임머신 (Paleoclimate & Ecosystem Time Machine)
+         ====================================================================== -->
+    <section id="tab-time" class="tab-panel active">
+      <header class="app-header">
+        <div>
+          <h1 class="brand-title">🌿 PaleoLens · 돌이 들려주는 옛날 날씨</h1>
+          <p class="brand-sub">보츠와나 로바체 동굴(Lobatse Cave LII4) 석순 실제 데이터 탐색기</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" id="openModalBtn" class="pill-btn btn-light">+ 내 데이터 추가</button>
+          <button type="button" id="playBtn" class="pill-btn btn-dark">▶ 자동 시간여행</button>
+        </div>
+      </header>
+
+      <!-- Horizontal Year Selector Pill Strip -->
+      <div id="eraStrip" class="era-strip" role="tablist" aria-label="연대 선택"></div>
+
+      <!-- HERO ILLUSTRATION: 4-Layer Ecosystem & Cave Cross-Section SVG -->
+      <div class="hero-svg-box">
+        <svg id="heroEcosystemSvg" viewBox="0 0 880 430" style="width:100%;height:auto;display:block;" aria-label="하늘, 식생, 토양 미생물, 동굴 석순 4단 생태계 단면도">
+          <!-- Layer 1: Sky -->
+          <rect id="skyRect" x="0" y="0" width="880" height="190" fill="#D8EEFF" />
+          <g id="skySun" opacity="0.2">
+            <circle cx="770" cy="54" r="30" fill="#FDE047" />
+            <circle cx="770" cy="54" r="42" fill="#FDE047" opacity="0.28" />
+          </g>
+          <g id="skyClouds">
+            <g fill="#FFFFFF" opacity="0.95">
+              <circle cx="150" cy="48" r="22" /><circle cx="176" cy="42" r="26" /><circle cx="204" cy="49" r="20" />
+              <rect x="148" y="48" width="58" height="20" rx="10" />
+            </g>
+            <g fill="#FFFFFF" opacity="0.9">
+              <circle cx="430" cy="42" r="19" /><circle cx="454" cy="36" r="24" /><circle cx="480" cy="43" r="18" />
+              <rect x="428" y="42" width="54" height="18" rx="9" />
+            </g>
+            <g fill="#FFFFFF" opacity="0.88">
+              <circle cx="635" cy="54" r="18" /><circle cx="658" cy="48" r="22" /><circle cx="682" cy="55" r="17" />
+              <rect x="633" y="54" width="50" height="17" rx="8" />
+            </g>
+          </g>
+          <g id="skyRain" stroke="#60A5FA" stroke-width="2.6" stroke-linecap="round">
+            <line class="anim-rain" x1="158" y1="74" x2="152" y2="92" />
+            <line class="anim-rain" x1="184" y1="76" x2="178" y2="94" style="animation-delay:0.35s;" />
+            <line class="anim-rain" x1="206" y1="72" x2="200" y2="90" style="animation-delay:0.7s;" />
+            <line class="anim-rain" x1="442" y1="68" x2="436" y2="86" style="animation-delay:0.2s;" />
+            <line class="anim-rain" x1="468" y1="70" x2="462" y2="88" style="animation-delay:0.55s;" />
+            <line class="anim-rain" x1="652" y1="78" x2="646" y2="96" style="animation-delay:0.4s;" />
+          </g>
+
+          <!-- Layer 2: Surface Savanna Ground & Dynamic C3/C4 Vegetation -->
+          <path id="groundHill" d="M0 176 Q220 152 440 172 T880 168 L880 210 L0 210 Z" fill="#A3D977" />
+          <g id="vegetationLayer"></g>
+
+          <!-- Floating Vegetation Ratio Badges -->
+          <g transform="translate(16, 16)">
+            <rect x="0" y="0" width="166" height="32" rx="16" fill="#FFFFFF" opacity="0.92" />
+            <text id="svgBadgeC3" x="83" y="21" text-anchor="middle" font-size="13" font-weight="900" fill="#18181B">🌳 C₃ 큰 나무 숲 54.6%</text>
+          </g>
+          <g transform="translate(190, 16)">
+            <rect x="0" y="0" width="166" height="32" rx="16" fill="#C8EE72" opacity="0.95" />
+            <text id="svgBadgeC4" x="83" y="21" text-anchor="middle" font-size="13" font-weight="900" fill="#18181B">🌾 C₄ 억센 풀밭 45.4%</text>
+          </g>
+
+          <!-- Layer 3: Soil, Plant Roots & Microbe CO2 Bubbles -->
+          <rect x="0" y="204" width="880" height="72" fill="#A67C52" />
+          <rect x="0" y="204" width="880" height="16" fill="#8C6239" />
+          <!-- Roots -->
+          <g stroke="#E7C8A0" stroke-width="2" fill="none" opacity="0.72">
+            <path d="M120 204 Q114 226 98 242 M120 204 Q130 228 142 246" />
+            <path d="M310 204 Q300 230 288 248 M310 204 Q324 226 334 244" />
+            <path d="M560 204 Q550 226 538 244 M560 204 Q572 230 584 246" />
+            <path d="M740 204 Q730 228 718 242 M740 204 Q750 226 762 244" />
+          </g>
+          <!-- Animated Soil Microbe CO2 Bubbles -->
+          <g id="soilMicrobesLayer"></g>
+          <text x="18" y="264" font-size="12" font-weight="800" fill="#FFF7ED">🦠 흙 속 미생물 호흡 (CO₂ 공급)</text>
+
+          <!-- Layer 4: Limestone Cave & Clickable Stalagmite Growth Rings -->
+          <rect x="0" y="276" width="880" height="154" fill="#3B3548" />
+          <path d="M0 276 Q140 296 290 282 T590 292 T880 276 L880 302 L0 302 Z" fill="#635B73" />
+          <!-- Ceiling Stalactite -->
+          <polygon points="424,284 456,284 440,322" fill="#E6D3B3" />
+          <!-- Dripping Water Drop -->
+          <path id="caveWaterDrop" class="anim-drip" d="M440 322 Q445 330 440 335 Q435 330 440 322 Z" fill="#93C5FD" />
+          <!-- Cave Floor -->
+          <path d="M0 416 Q220 404 440 412 T880 414 L880 430 L0 430 Z" fill="#524A61" />
+          <!-- Layered Clickable Stalagmite -->
+          <g id="stalagmiteRingsLayer"></g>
+          <text x="18" y="408" font-size="12" font-weight="800" fill="#E5E7EB">🪨 동굴 석순 층위 (층을 클릭해 연대를 바꿔보세요)</text>
+        </svg>
+      </div>
+
+      <!-- 3 Vibrant Neo-Pop Pastel Translation Cards -->
+      <div class="cards-grid-3">
+        <!-- Lime Card: Weather (d18O) -->
+        <article class="pastel-card bg-lime">
+          <div class="card-head">
+            <h2 class="card-title">옛날 날씨 (비와 건조)</h2>
+            <span class="badge" id="cardO18Badge">δ¹⁸O -5.58‰</span>
+          </div>
+          <div class="card-big" id="cardWeatherTitle">비 넉넉한 습윤기</div>
+          <div class="bar-track">
+            <div id="cardMoistureBar" class="bar-fill" style="width:72%;background:#18181B;"></div>
+          </div>
+          <p class="card-text" id="cardWeatherDesc">산소 동위원소 값이 낮게 유지되어 비가 비교적 풍부하게 내렸던 시기로 보여요.</p>
+        </article>
+
+        <!-- Pink Card: Forest & Soil Microbes (d13C) -->
+        <article class="pastel-card bg-pink">
+          <div class="card-head">
+            <h2 class="card-title">숲과 흙 속 미생물</h2>
+            <span class="badge" id="cardC13Badge">δ¹³C -5.64‰</span>
+          </div>
+          <div class="card-big" id="cardVegTitle">C₃ 숲 우세 · 미생물 활발</div>
+          <div class="bar-track">
+            <div id="cardC3Bar" class="bar-fill" style="width:54.6%;background:#18181B;"></div>
+            <div id="cardC4Bar" class="bar-fill" style="width:45.4%;background:#FFFFFF;"></div>
+          </div>
+          <p class="card-text" id="cardVegDesc">큰 나무 숲(C₃)이 절반 이상을 차지하고, 흙 속 미생물도 활발히 숨 쉬었어요.</p>
+        </article>
+
+        <!-- Periwinkle Card: U-Th Radioactive Clock -->
+        <article class="pastel-card bg-peri">
+          <div class="card-head">
+            <h2 class="card-title">돌의 나이 시계 (U-Th)</h2>
+            <span class="badge badge-dark" id="cardAgeBadge">26,916년 전</span>
+          </div>
+          <div class="card-big" id="cardThTitle">²³⁰Th 생성률 21.9%</div>
+          <div class="bar-track">
+            <div id="cardThBar" class="bar-fill" style="width:21.9%;background:#18181B;"></div>
+          </div>
+          <p class="card-text">반감기 75,380년 기준으로 쌓인 토륨 비율로 나이를 재요. (Ca²⁺ + 2HCO₃⁻ ⇌ CaCO₃ + CO₂ + H₂O)</p>
+        </article>
+      </div>
+
+      <!-- Interactive 32-Year Anomaly Alert Banner -->
+      <div id="anomalyBanner" class="alert-banner" style="display:none;">
+        <div>
+          <div style="font-size:1rem;font-weight:900;margin-bottom:3px;">⚡ 잠깐! 불과 32년 만에 13.3%p나 급변했어요</div>
+          <p style="font-size:0.84rem;font-weight:700;color:rgba(24,24,27,0.82);">
+            약 21,458년 전(C₄ 88.0%)에서 21,426년 전(74.7%)까지 숲이 통째로 바뀌기엔 너무 짧은 시간이에요. 숨은 생물 원인을 실험해 볼까요?
+          </p>
+        </div>
+        <button type="button" id="goLab3Btn" class="pill-btn btn-dark">🕵️ 실험실에서 원인 파헤치기 →</button>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 2: 생명 실험실 (4 Interactive Biology Simulation Labs)
+         ====================================================================== -->
+    <section id="tab-lab" class="tab-panel">
+      <header class="app-header" style="margin-bottom:12px;">
+        <div>
+          <h1 class="brand-title">🧪 생명 실험실</h1>
+          <p class="brand-sub">슬라이더와 스위치로 직접 돌려보며 이해하는 식물·미생물 모의실험</p>
+        </div>
+      </header>
+
+      <!-- Sub-Tab Navigation -->
+      <div class="subtab-strip" role="tablist" aria-label="실험실 선택">
+        <button type="button" class="subtab-btn active" data-lab="lab1">🍃 효소 대결 (C₃ vs C₄)</button>
+        <button type="button" class="subtab-btn" data-lab="lab2">📊 식생 비율 역산기</button>
+        <button type="button" class="subtab-btn" data-lab="lab3">🕵️ 32년 급변 미스터리</button>
+        <button type="button" class="subtab-btn" data-lab="lab4">🌾 미래 C₄ 벼 설계</button>
+      </div>
+
+      <!-- LAB 1: 효소 대결 (C3 vs C4) -->
+      <div id="lab1" class="lab-panel active">
+        <div class="pastel-card bg-surface" style="margin-bottom:14px;">
+          <div class="cards-grid-2">
+            <div>
+              <div class="card-head" style="margin-bottom:6px;">
+                <span style="font-size:0.88rem;font-weight:900;">🌡️ 기온</span>
+                <span class="badge badge-dark" id="l1TempVal">22°C</span>
+              </div>
+              <input type="range" id="l1Temp" class="pop-slider" min="15" max="42" value="22" />
+            </div>
+            <div>
+              <div class="card-head" style="margin-bottom:6px;">
+                <span style="font-size:0.88rem;font-weight:900;">💧 토양 수분</span>
+                <span class="badge badge-dark" id="l1MoistVal">75%</span>
+              </div>
+              <input type="range" id="l1Moist" class="pop-slider" min="10" max="100" value="75" />
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
+            <button type="button" id="l1PresetWet" class="pill-btn btn-lime">🌧️ 촉촉한 숲 (20°C · 85%)</button>
+            <button type="button" id="l1PresetDry" class="pill-btn btn-dark">🔥 폭염·가뭄 (39°C · 15%)</button>
+          </div>
+        </div>
+
+        <div class="cards-grid-2">
+          <!-- C3 Leaf & Cell Cross-Section -->
+          <div class="pastel-card bg-lime">
+            <div class="card-head">
+              <h3 class="card-title">🌳 C₃ 식물 (RuBisCO 단독)</h3>
+              <span class="badge" id="l1C3D13">식물 -27.5‰</span>
+            </div>
+            <svg id="l1C3Svg" viewBox="0 0 360 155" style="width:100%;height:auto;background:rgba(255,255,255,0.72);border-radius:16px;"></svg>
+            <div style="font-size:0.82rem;font-weight:800;display:flex;justify-content:space-between;">
+              <span>광호흡 손실률</span><span id="l1C3Photo">16.2%</span>
+            </div>
+            <div class="bar-track">
+              <div id="l1C3PhotoBar" class="bar-fill" style="width:32%;background:#E11D48;"></div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="badge">수분 효율(WUE): <strong id="l1C3Wue">보통</strong></span>
+              <span class="badge">순광합성: <strong id="l1C3Net">84점</strong></span>
+              <span class="badge">석순 예상: <strong id="l1C3Stal">-12.5‰</strong></span>
+            </div>
+          </div>
+
+          <!-- C4 Kranz Anatomy Cross-Section -->
+          <div class="pastel-card bg-pink">
+            <div class="card-head">
+              <h3 class="card-title">🌾 C₄ 식물 (PEPC + 크란츠)</h3>
+              <span class="badge" id="l1C4D13">식물 -13.1‰</span>
+            </div>
+            <svg id="l1C4Svg" viewBox="0 0 360 155" style="width:100%;height:auto;background:rgba(255,255,255,0.72);border-radius:16px;"></svg>
+            <div style="font-size:0.82rem;font-weight:800;display:flex;justify-content:space-between;">
+              <span>광호흡 손실률 (완전 0%는 아님)</span><span id="l1C4Photo">2.1%</span>
+            </div>
+            <div class="bar-track">
+              <div id="l1C4PhotoBar" class="bar-fill" style="width:6%;background:#18181B;"></div>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <span class="badge">수분 효율(WUE): <strong id="l1C4Wue">매우 높음</strong></span>
+              <span class="badge">순광합성: <strong id="l1C4Net">92점</strong></span>
+              <span class="badge">석순 예상: <strong id="l1C4Stal">+1.9‰</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="pastel-card bg-yellow" style="margin-top:14px;padding:14px 18px;">
+          <p class="card-text">
+            💡 <strong>과학 포인트:</strong> C₄ 식물도 유관속초세포 안에서 RuBisCO를 쓰기 때문에 광호흡이 0%는 아니에요. 평소 <strong>1.5~3.5%</strong> 수준으로 억제되다가, 36°C 이상의 폭염과 극심한 가뭄에서는 CO₂ 누출로 <strong>6.5~9.5%</strong>까지 소폭 올라가요.
+          </p>
+        </div>
+      </div>
+
+      <!-- LAB 2: 식생 비율 역산기 -->
+      <div id="lab2" class="lab-panel">
+        <div class="pastel-card bg-peri" style="margin-bottom:14px;">
+          <div class="card-head">
+            <h3 class="card-title">석순 δ¹³C 수치로 식생 비율 역산하기</h3>
+            <span class="badge badge-dark" id="l2D13Val">-5.64‰</span>
+          </div>
+          <input type="range" id="l2Slider" class="pop-slider" min="-12.0" max="2.0" step="0.01" value="-5.64" />
+          <div style="display:flex;justify-content:space-between;font-size:0.76rem;font-weight:800;">
+            <span>-12.0‰ (C₃ 숲 100%)</span>
+            <span>+2.0‰ (C₄ 초원 100%)</span>
+          </div>
+        </div>
+
+        <div class="cards-grid-2">
+          <!-- Live Mini Savanna Vegetation SVG -->
+          <div class="pastel-card bg-lime">
+            <div class="card-head">
+              <h3 class="card-title">🌍 실시간 사바나 식생 풍경</h3>
+              <span class="badge" id="l2RatioBadge">C₃ 54.6% : C₄ 45.4%</span>
+            </div>
+            <svg id="l2SavannaSvg" viewBox="0 0 400 180" style="width:100%;height:auto;border-radius:16px;background:#D8EEFF;"></svg>
+            <div class="bar-track" style="height:14px;">
+              <div id="l2C3Bar" class="bar-fill" style="width:54.6%;background:#18181B;"></div>
+              <div id="l2C4Bar" class="bar-fill" style="width:45.4%;background:#FFFFFF;"></div>
+            </div>
+          </div>
+
+          <!-- Clickable 6-Point Botswana Stacked Bar Chart -->
+          <div class="pastel-card bg-surface">
+            <div class="card-head">
+              <h3 class="card-title">📊 보츠와나 6개 시점 비교 (막대 클릭)</h3>
+            </div>
+            <svg id="l2ChartSvg" viewBox="0 0 400 185" style="width:100%;height:auto;"></svg>
+            <p style="font-size:0.76rem;font-weight:700;color:var(--ink-muted);">
+              ※ 선형 혼합 모델 f(C₄) = (δ¹³C + 12.0) / 14.0 적용
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAB 3: 32년 급변 미스터리 -->
+      <div id="lab3" class="lab-panel">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;">
+          <button type="button" id="l3Preset21458" class="pill-btn btn-dark">⚡ 21,458년 전 (+0.32‰) 재현</button>
+          <button type="button" id="l3Preset21426" class="pill-btn btn-lime">🌿 21,426년 전 (-1.54‰) 재현</button>
+        </div>
+
+        <div class="cards-grid-2">
+          <!-- Interactive Controls -->
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div class="pastel-card bg-lime" style="padding:16px 18px;">
+              <div class="card-head">
+                <span style="font-size:0.88rem;font-weight:900;">🌾 실제 C₄ 풀밭 비율</span>
+                <span class="badge" id="l3RealVal">55%</span>
+              </div>
+              <input type="range" id="l3Real" class="pop-slider" min="10" max="90" value="55" />
+            </div>
+
+            <div class="pastel-card bg-pink" style="padding:16px 18px;">
+              <div class="card-head">
+                <span style="font-size:0.88rem;font-weight:900;">💧 식물 호르몬(ABA) 기공 닫힘</span>
+                <span class="badge" id="l3AbaVal">80%</span>
+              </div>
+              <input type="range" id="l3Aba" class="pop-slider" min="0" max="100" value="80" />
+            </div>
+
+            <div class="pastel-card bg-peri" style="padding:16px 18px;">
+              <div class="card-head">
+                <span style="font-size:0.88rem;font-weight:900;">🦠 토양 미생물 휴면 정도</span>
+                <span class="badge" id="l3MicVal">75%</span>
+              </div>
+              <input type="range" id="l3Mic" class="pop-slider" min="0" max="100" value="75" />
+            </div>
+          </div>
+
+          <!-- Interactive Biological Illusion SVG + Reading Meter -->
+          <div class="pastel-card bg-surface">
+            <div class="card-head">
+              <h3 class="card-title">석순에 찍힌 생물학적 착시</h3>
+              <span class="badge badge-dark" id="l3AppD13">+0.32‰</span>
+            </div>
+            <svg id="l3IllusionSvg" viewBox="0 0 400 175" style="width:100%;height:auto;border-radius:16px;background:#FFFFFF;"></svg>
+
+            <div style="font-size:0.8rem;font-weight:800;display:flex;justify-content:space-between;">
+              <span>실제 C₄ 비율</span><span id="l3BarRealTxt">55.0%</span>
+            </div>
+            <div class="bar-track">
+              <div id="l3BarReal" class="bar-fill" style="width:55%;background:#84CC16;"></div>
+            </div>
+
+            <div style="font-size:0.8rem;font-weight:800;display:flex;justify-content:space-between;">
+              <span>석순에 찍힌 겉보기 C₄ 비율</span><span id="l3BarAppTxt" style="color:#DB2777;">88.0%</span>
+            </div>
+            <div class="bar-track">
+              <div id="l3BarApp" class="bar-fill" style="width:88%;background:#EC4899;"></div>
+            </div>
+
+            <p id="l3Explain" class="card-text"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- LAB 4: 미래 C4 벼 설계 -->
+      <div id="lab4" class="lab-panel">
+        <div class="cards-grid-2">
+          <!-- 3 Interactive Toggle Cards -->
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div id="togPepc" class="toggle-card bg-lime off" role="switch" aria-checked="false" tabindex="0">
+              <div>
+                <div style="font-size:0.95rem;font-weight:900;">① PEPC 효소 유전자</div>
+                <div style="font-size:0.8rem;font-weight:700;opacity:0.82;">엽육세포에서 탄소를 먼저 붙잡아 4탄당 생성</div>
+              </div>
+              <div class="switch-track"><div class="switch-thumb"></div></div>
+            </div>
+
+            <div id="togKranz" class="toggle-card bg-pink off" role="switch" aria-checked="false" tabindex="0">
+              <div>
+                <div style="font-size:0.95rem;font-weight:900;">② 크란츠(Kranz) 잎 구조</div>
+                <div style="font-size:0.8rem;font-weight:700;opacity:0.82;">유관속초세포 고리를 만들어 탄소 고정 공간 분업</div>
+              </div>
+              <div class="switch-track"><div class="switch-thumb"></div></div>
+            </div>
+
+            <div id="togTrans" class="toggle-card bg-peri off" role="switch" aria-checked="false" tabindex="0">
+              <div>
+                <div style="font-size:0.95rem;font-weight:900;">③ 세포 간 유기산 수송체</div>
+                <div style="font-size:0.8rem;font-weight:700;opacity:0.82;">붙잡은 4탄당을 안쪽 유관속초세포로 빠르게 배달</div>
+              </div>
+              <div class="switch-track"><div class="switch-thumb"></div></div>
+            </div>
+
+            <div class="pastel-card bg-yellow" style="padding:14px 18px;">
+              <p id="l4StatusText" class="card-text">38°C 가뭄 속 기본 C₃ 벼예요. 3가지 모듈을 모두 켜서 C₄ 벼를 완성해 보세요!</p>
+            </div>
+          </div>
+
+          <!-- Interactive Rice Field + Kranz Ring Assembly SVG -->
+          <div class="pastel-card bg-surface">
+            <div class="card-head">
+              <h3 class="card-title">🔥 38°C 가뭄 논밭 &amp; 잎 단면 테스트</h3>
+              <span class="badge badge-dark" id="l4YieldBadge">예상 수확량 62%</span>
+            </div>
+            <svg id="l4RiceSvg" viewBox="0 0 420 195" style="width:100%;height:auto;border-radius:16px;background:#FFF7ED;"></svg>
+
+            <div style="font-size:0.8rem;font-weight:800;display:flex;justify-content:space-between;">
+              <span>광호흡 손실률</span><span id="l4PhotoTxt">38.0%</span>
+            </div>
+            <div class="bar-track">
+              <div id="l4PhotoBar" class="bar-fill" style="width:76%;background:#E11D48;"></div>
+            </div>
+
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <span class="badge">💧 물 절약 효과: <strong id="l4WaterTxt">기본</strong></span>
+              <span class="badge">🌾 C₄ 회로 상태: <strong id="l4CircuitTxt">미작동</strong></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ======================================================================
+         TAB 3: 데이터·사전 (Dataset & 10-Second Science Dictionary)
+         ====================================================================== -->
+    <section id="tab-data" class="tab-panel">
+      <header class="app-header">
+        <div>
+          <h1 class="brand-title">📖 데이터 · 쉬운 과학 사전</h1>
+          <p class="brand-sub">보츠와나 석순 전체 측정표와 10초 만에 이해하는 핵심 용어</p>
+        </div>
+        <button type="button" id="resetCustomBtn" class="pill-btn btn-light">🔄 기본 데이터로 초기화</button>
+      </header>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>U-Th 연대</th>
+              <th>δ¹⁸O (‰)</th>
+              <th>δ¹³C (‰)</th>
+              <th>추정 C₃ 숲</th>
+              <th>추정 C₄ 초원</th>
+              <th>구분</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody"></tbody>
+        </table>
+      </div>
+
+      <h2 style="font-size:1.1rem;font-weight:900;margin-bottom:12px;">⚡ 10초 쉬운 과학 사전</h2>
+      <div class="cards-grid-3" style="margin-bottom:16px;">
+        <div class="pastel-card bg-lime">
+          <div class="card-title">⏳ U-Th 나이 시계</div>
+          <p class="card-text">석순 속 우라늄(²³⁴U)은 반감기 약 75,380년의 속도로 토륨(²³⁰Th)이 돼요. 쌓인 토륨 비율을 재면 돌의 정확한 나이를 알 수 있어요.</p>
+        </div>
+        <div class="pastel-card bg-pink">
+          <div class="card-title">🌦️ 산소·탄소 동위원소</div>
+          <p class="card-text">산소(δ¹⁸O)는 비가 많았는지 건조했는지를, 탄소(δ¹³C)는 동굴 위 숲(C₃)과 초원(C₄) 비율 및 토양 미생물 활동을 기록해요.</p>
+        </div>
+        <div class="pastel-card bg-peri">
+          <div class="card-title">🌿 C₃ 숲 vs C₄ 초원</div>
+          <p class="card-text">큰 나무(C₃)는 촉촉한 곳에서 잘 자라고, 옥수수·초원 풀(C₄)은 탄소를 농축해 덥고 건조한 곳에서도 물을 아끼며 버텨요.</p>
+        </div>
+        <div class="pastel-card bg-yellow">
+          <div class="card-title">🔥 광호흡</div>
+          <p class="card-text">더워서 기공을 닫으면 RuBisCO 효소가 CO₂ 대신 산소와 결합해 에너지를 낭비해요. C₄ 식물에서도 0%는 아니며 1.5~9.5% 소폭 일어나요.</p>
+        </div>
+        <div class="pastel-card bg-lime">
+          <div class="card-title">💧 ABA 기공 닫힘</div>
+          <p class="card-text">가뭄이 오면 식물 호르몬(ABA)이 잎의 숨구멍(기공)을 닫아요. 이때 잎 속 가벼운 탄소가 고갈되어 무거운 ¹³C까지 고정하게 돼요.</p>
+        </div>
+        <div class="pastel-card bg-pink">
+          <div class="card-title">🦠 토양 미생물</div>
+          <p class="card-text">흙 속 미생물이 유기물을 분해하며 내뿜는 CO₂가 빗물에 녹아 석회암을 녹이고 석순을 키워요. 가뭄이 오면 미생물도 휴면에 들어가요.</p>
+        </div>
+      </div>
+
+      <div class="pastel-card bg-surface">
+        <div class="card-head">
+          <h3 class="card-title">🔬 과학 팩트 안내</h3>
+          <span class="badge badge-dark">투명한 기준</span>
+        </div>
+        <p class="card-text">
+          타임머신과 표에 실린 보츠와나 Lobatse Cave LII4 6개 시점의 연대 및 δ¹⁸O·δ¹³C 값(‰), ²³⁰Th 반감기(75,380년) 공식, 탄산칼슘 침전 반응식은 <strong>실제 NOAA 공개 데이터와 지구·생명과학 사실</strong>을 따릅니다. 반면 생명 실험실의 슬라이더 반응 곡선(기온·수분별 광호흡 수치, 32년 착시 가중치, C₄ 벼 수확량)은 실제 생물학적 경향성을 누구나 직관적으로 체험하도록 단순화한 <strong>교육용 시뮬레이션 모델</strong>입니다.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <!-- ========================================================================
+       FLOATING WHITE PILL BOTTOM NAVIGATION BAR
+       ======================================================================== -->
+  <div class="bottom-nav-wrap">
+    <nav class="bottom-nav" aria-label="하단 탭 메뉴">
+      <button type="button" class="nav-item active" data-tab="tab-time">🕰️ 타임머신</button>
+      <button type="button" class="nav-item" data-tab="tab-lab">🧪 생명 실험실</button>
+      <button type="button" class="nav-item" data-tab="tab-data">📖 데이터·사전</button>
+    </nav>
+  </div>
+
+  <!-- ========================================================================
+       CUSTOM DATA ADD MODAL
+       ======================================================================== -->
+  <div id="addModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-box">
+      <div class="card-head" style="margin-bottom:14px;">
+        <h2 id="modalTitle" style="font-size:1.1rem;font-weight:900;">➕ 내 석순 데이터 추가</h2>
+        <button type="button" id="closeModalBtn" class="pill-btn btn-light" style="padding:6px 12px;">✕</button>
+      </div>
+      <label class="field-label" for="mYear">측정 연대 (년 전, 예: 22500)</label>
+      <input type="number" id="mYear" class="field-input" placeholder="22500" />
+      <label class="field-label" for="mO18">산소 동위원소 δ¹⁸O (‰, 예: -5.10)</label>
+      <input type="number" id="mO18" class="field-input" step="0.01" placeholder="-5.10" />
+      <label class="field-label" for="mC13">탄소 동위원소 δ¹³C (‰, 예: -2.40)</label>
+      <input type="number" id="mC13" class="field-input" step="0.01" placeholder="-2.40" />
+      <div id="modalErr" style="font-size:0.8rem;font-weight:800;color:#E11D48;margin-bottom:10px;"></div>
+      <button type="button" id="saveCustomBtn" class="pill-btn btn-dark" style="width:100%;justify-content:center;padding:13px;">타임머신에 추가하기</button>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      /* ======================================================================
+         1. Real NOAA Botswana Lobatse Cave LII4 Data
+         ====================================================================== */
+      const BASE_DATA = [
+        { year: 26916, o18: -5.58, c13: -5.64, custom: false },
+        { year: 26433, o18: -6.24, c13: -4.10, custom: false },
+        { year: 24887, o18: -5.34, c13: -4.94, custom: false },
+        { year: 23680, o18: -6.10, c13: -5.30, custom: false },
+        { year: 21458, o18: -5.41, c13: 0.32,  custom: false },
+        { year: 21426, o18: -4.40, c13: -1.54, custom: false }
+      ];
+
+      let dataset = BASE_DATA.map((d) => ({ ...d }));
+      let selectedIdx = 0;
+      let autoTimer = null;
+
+      function clamp(v, min, max) {
+        return Math.max(min, Math.min(max, v));
+      }
+
+      function calcC4(d13C) {
+        return Number(clamp(((d13C + 12.0) / 14.0) * 100, 0, 100).toFixed(1));
+      }
+
+      function fmtPermil(v) {
+        return (v > 0 ? "+" : "") + v.toFixed(2) + "‰";
+      }
+
+      /* ======================================================================
+         2. Navigation & Sub-tabs
+         ====================================================================== */
+      function stopAuto() {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          document.getElementById("playBtn").textContent = "▶ 자동 시간여행";
+        }
+      }
+
+      function switchMainTab(tabId) {
+        stopAuto();
+        document.querySelectorAll(".tab-panel").forEach((el) => el.classList.toggle("active", el.id === tabId));
+        document.querySelectorAll(".nav-item").forEach((el) => el.classList.toggle("active", el.getAttribute("data-tab") === tabId));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function switchLabTab(labId) {
+        document.querySelectorAll(".subtab-btn").forEach((el) => el.classList.toggle("active", el.getAttribute("data-lab") === labId));
+        document.querySelectorAll(".lab-panel").forEach((el) => el.classList.toggle("active", el.id === labId));
+      }
+
+      document.querySelectorAll(".nav-item").forEach((btn) => {
+        btn.addEventListener("click", () => switchMainTab(btn.getAttribute("data-tab")));
+      });
+
+      document.querySelectorAll(".subtab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => switchLabTab(btn.getAttribute("data-lab")));
+      });
+
+      document.getElementById("goLab3Btn").addEventListener("click", () => {
+        switchMainTab("tab-lab");
+        switchLabTab("lab3");
+      });
+
+      /* ======================================================================
+         3. TAB 1: Hero 4-Layer Ecosystem SVG & Pastel Cards
+         ====================================================================== */
+      function drawBroadleafTree(x, y, scale) {
+        return `
+          <g transform="translate(${x}, ${y}) scale(${scale})">
+            <rect x="-5" y="-34" width="10" height="36" rx="4" fill="#7C4D2B" />
+            <circle cx="0" cy="-48" r="24" fill="#2E7D32" />
+            <circle cx="-17" cy="-38" r="17" fill="#388E3C" />
+            <circle cx="17" cy="-38" r="17" fill="#43A047" />
+            <circle cx="0" cy="-58" r="16" fill="#66BB6A" />
+          </g>`;
+      }
+
+      function drawSavannaGrass(x, y, scale) {
+        return `
+          <g transform="translate(${x}, ${y}) scale(${scale})" stroke-linecap="round" fill="none">
+            <path d="M0 0 Q-9 -16 -14 -26" stroke="#C8A828" stroke-width="3" />
+            <path d="M0 0 Q-3 -20 -4 -32" stroke="#D9B834" stroke-width="3.2" />
+            <path d="M0 0 Q4 -18 8 -30" stroke="#B7C93A" stroke-width="3" />
+            <path d="M0 0 Q10 -14 15 -22" stroke="#D9B834" stroke-width="2.8" />
+          </g>`;
+      }
+
+      function renderTimeMachine() {
+        const pt = dataset[selectedIdx];
+        const fC4 = calcC4(pt.c13);
+        const fC3 = Number((100 - fC4).toFixed(1));
+        const isDry = pt.c13 > -2.5 || pt.o18 > -4.9;
+
+        // 1) Era Selector Strip
+        const strip = document.getElementById("eraStrip");
+        strip.innerHTML = "";
+        dataset.forEach((d, idx) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "era-pill" + (idx === selectedIdx ? " active" : "");
+          btn.innerHTML = `<span class="era-pill-top">${d.year.toLocaleString()}년 전</span><span class="era-pill-sub">${d.custom ? "내 데이터" : (d.c13 > -2.5 ? "건조·초원" : "습윤·숲")}</span>`;
+          btn.addEventListener("click", () => {
+            stopAuto();
+            selectedIdx = idx;
+            renderTimeMachine();
+          });
+          strip.appendChild(btn);
+        });
+
+        // 2) Sky & Ground
+        document.getElementById("skyRect").setAttribute("fill", isDry ? "#FEF3C7" : "#D8EEFF");
+        document.getElementById("skySun").setAttribute("opacity", isDry ? "1" : "0.18");
+        document.getElementById("skyClouds").setAttribute("opacity", isDry ? "0.28" : "0.95");
+        document.getElementById("skyRain").setAttribute("opacity", isDry ? "0" : "1");
+        document.getElementById("groundHill").setAttribute("fill", isDry ? "#D9C77A" : "#9FD86B");
+
+        // 3) Dynamic C3 Trees vs C4 Grasses on Surface
+        const vegLayer = document.getElementById("vegetationLayer");
+        const slots = [70, 145, 225, 310, 395, 480, 565, 650, 735, 815];
+        const treeCount = Math.max(1, Math.round((fC3 / 100) * slots.length));
+        let vegHtml = "";
+        slots.forEach((x, i) => {
+          const baseY = 178 + Math.sin(i * 1.1) * 5;
+          // Distribute trees evenly across slots based on treeCount
+          const isTree = Math.floor((i * treeCount) / slots.length) !== Math.floor(((i - 1) * treeCount) / slots.length) && i < slots.length;
+          if (isTree) {
+            const sc = isDry ? 0.85 : 1.05;
+            vegHtml += drawBroadleafTree(x, baseY, sc);
+          } else {
+            vegHtml += drawSavannaGrass(x - 12, baseY + 4, 1.05);
+            vegHtml += drawSavannaGrass(x + 14, baseY + 6, 0.95);
+          }
+        });
+        vegLayer.innerHTML = vegHtml;
+        document.getElementById("svgBadgeC3").textContent = `🌳 C₃ 큰 나무 숲 ${fC3}%`;
+        document.getElementById("svgBadgeC4").textContent = `🌾 C₄ 억센 풀밭 ${fC4}%`;
+
+        // 4) Soil Microbe CO2 Bubbles
+        const micLayer = document.getElementById("soilMicrobesLayer");
+        const bubbleCount = isDry ? 3 : 9;
+        let micHtml = "";
+        for (let i = 0; i < bubbleCount; i++) {
+          const bx = 90 + i * (700 / Math.max(1, bubbleCount - 1));
+          const by = 236 + (i % 2) * 14;
+          const delay = (i * 0.25).toFixed(2);
+          micHtml += `
+            <g class="anim-co2" style="animation-delay:${delay}s;">
+              <circle cx="${bx}" cy="${by}" r="8" fill="#FFFFFF" opacity="${isDry ? 0.35 : 0.82}" />
+              <text x="${bx}" y="${by + 3}" text-anchor="middle" font-size="6.5" font-weight="900" fill="#18181B">CO₂</text>
+            </g>`;
+        }
+        micLayer.innerHTML = micHtml;
+
+        // 5) Cave Drip & Clickable Stalagmite Growth Rings
+        document.getElementById("caveWaterDrop").style.animationDuration = isDry ? "3.4s" : "1.6s";
+        const ringLayer = document.getElementById("stalagmiteRingsLayer");
+        const count = dataset.length;
+        let ringHtml = "";
+        dataset.forEach((d, idx) => {
+          const h = 64 / count;
+          const yTop = 412 - (idx + 1) * h;
+          const wBottom = 96 - idx * (44 / count);
+          const wTop = 96 - (idx + 1) * (44 / count);
+          const x1 = 440 - wBottom / 2;
+          const x2 = 440 + wBottom / 2;
+          const x3 = 440 + wTop / 2;
+          const x4 = 440 - wTop / 2;
+          const isSel = idx === selectedIdx;
+          const fillCol = isSel ? "#C8EE72" : (idx % 2 === 0 ? "#E5CFA9" : "#D4BA8E");
+          ringHtml += `
+            <polygon class="stal-ring" data-idx="${idx}" points="${x1},${yTop + h} ${x2},${yTop + h} ${x3},${yTop} ${x4},${yTop}"
+              fill="${fillCol}" stroke="${isSel ? "#FFFFFF" : "#8B7355"}" stroke-width="${isSel ? 2.5 : 1}" style="cursor:pointer;" />`;
+        });
+        ringLayer.innerHTML = ringHtml;
+        ringLayer.querySelectorAll(".stal-ring").forEach((el) => {
+          el.addEventListener("click", () => {
+            stopAuto();
+            selectedIdx = parseInt(el.getAttribute("data-idx"), 10);
+            renderTimeMachine();
+          });
+        });
+
+        // 6) 3 Vibrant Pastel Cards
+        const moisturePct = Math.round(clamp(((-pt.o18 - 3.8) / 2.8) * 100, 18, 95));
+        document.getElementById("cardO18Badge").textContent = `δ¹⁸O ${fmtPermil(pt.o18)}`;
+        document.getElementById("cardWeatherTitle").textContent = isDry ? "비 줄어든 건조기" : "비 넉넉한 습윤기";
+        document.getElementById("cardMoistureBar").style.width = moisturePct + "%";
+        document.getElementById("cardWeatherDesc").textContent = isDry
+          ? "산소 동위원소 값이 높아지며 강수량이 줄고 대기가 메마른 빙하기 건조 조건이 나타났어요."
+          : "산소 동위원소 값이 낮게 유지되어 비가 비교적 풍부하게 내렸던 시기로 보여요.";
+
+        document.getElementById("cardC13Badge").textContent = `δ¹³C ${fmtPermil(pt.c13)}`;
+        document.getElementById("cardVegTitle").textContent = isDry ? "C₄ 초원 우세 · 미생물 위축" : "C₃ 숲 우세 · 미생물 활발";
+        document.getElementById("cardC3Bar").style.width = fC3 + "%";
+        document.getElementById("cardC4Bar").style.width = fC4 + "%";
+        document.getElementById("cardVegDesc").textContent = isDry
+          ? `가뭄에 강한 C₄ 풀밭(${fC4}%)이 지배하고, 흙 속 미생물 호흡과 유기 탄소 공급이 크게 줄었어요.`
+          : `큰 나무 숲(C₃ ${fC3}%)이 잘 유지되고, 흙 속 미생물도 활발하게 숨 쉬며 탄소를 공급했어요.`;
+
+        // Accurate 230Th half-life (75,380 years)
+        const thPct = Number(clamp((1 - Math.pow(0.5, pt.year / 75380)) * 100, 0, 99.9).toFixed(1));
+        document.getElementById("cardAgeBadge").textContent = `${pt.year.toLocaleString()}년 전`;
+        document.getElementById("cardThTitle").textContent = `²³⁰Th 생성률 ${thPct}%`;
+        document.getElementById("cardThBar").style.width = thPct + "%";
+
+        // 7) 32-Year Anomaly Banner
+        const showBanner = pt.year === 21458 || pt.year === 21426;
+        document.getElementById("anomalyBanner").style.display = showBanner ? "flex" : "none";
+      }
+
+      document.getElementById("playBtn").addEventListener("click", () => {
+        if (autoTimer) {
+          stopAuto();
+        } else {
+          document.getElementById("playBtn").textContent = "⏸ 멈추기";
+          autoTimer = setInterval(() => {
+            selectedIdx = (selectedIdx + 1) % dataset.length;
+            renderTimeMachine();
+          }, 2100);
+        }
+      });
+
+      /* ======================================================================
+         4. TAB 2 — LAB 1: C3 vs C4 Enzyme Duel (Scientifically Accurate C4)
+         ====================================================================== */
+      function updateLab1() {
+        const temp = parseInt(document.getElementById("l1Temp").value, 10);
+        const moist = parseInt(document.getElementById("l1Moist").value, 10);
+        document.getElementById("l1TempVal").textContent = `${temp}°C`;
+        document.getElementById("l1MoistVal").textContent = `${moist}%`;
+
+        const heat = clamp((temp - 15) / 27, 0, 1);
+        const drought = clamp((100 - moist) / 90, 0, 1);
+
+        // C3: photorespiration ~12% -> ~48%
+        const c3StomaOpen = clamp(1 - drought * 0.82 - heat * 0.1, 0.1, 0.96);
+        const c3Photo = Number(clamp(12.0 + heat * 18.5 + drought * 17.5, 12, 48).toFixed(1));
+        const c3Net = Math.round(clamp(95 - c3Photo * 1.35, 18, 92));
+        const c3PlantD13 = Number((-28.2 + drought * 3.1 + heat * 0.3).toFixed(1));
+
+        // C4: NEVER 0%! ~1.5%..3.5% mild -> ~6.5%..9.5% extreme heat+drought
+        const c4Photo = Number(clamp(1.5 + heat * 3.8 + drought * 4.2, 1.5, 9.5).toFixed(1));
+        const c4Net = Math.round(clamp(82 + heat * 14 - drought * 12, 68, 96));
+        const c4PlantD13 = Number((-13.2 + drought * 0.4).toFixed(1));
+
+        document.getElementById("l1C3Photo").textContent = `${c3Photo}%`;
+        document.getElementById("l1C3PhotoBar").style.width = `${clamp(c3Photo * 2, 6, 100)}%`;
+        document.getElementById("l1C3Wue").textContent = drought > 0.55 ? "낮음" : "보통";
+        document.getElementById("l1C3Net").textContent = `${c3Net}점`;
+        document.getElementById("l1C3D13").textContent = `식물 ${c3PlantD13}‰`;
+        document.getElementById("l1C3Stal").textContent = `${(c3PlantD13 + 15).toFixed(1)}‰`;
+
+        document.getElementById("l1C4Photo").textContent = `${c4Photo}%`;
+        document.getElementById("l1C4PhotoBar").style.width = `${clamp(c4Photo * 4.5, 6, 100)}%`;
+        document.getElementById("l1C4Wue").textContent = drought > 0.5 ? "최고" : "매우 높음";
+        document.getElementById("l1C4Net").textContent = `${c4Net}점`;
+        document.getElementById("l1C4D13").textContent = `식물 ${c4PlantD13}‰`;
+        document.getElementById("l1C4Stal").textContent = `+${(c4PlantD13 + 15).toFixed(1)}‰`;
+
+        // Dynamic C3 Leaf & Stomata SVG
+        const poreGap = 2 + c3StomaOpen * 12;
+        const o2Count = c3Photo > 30 ? 4 : 1;
+        let o2Dots = "";
+        for (let i = 0; i < o2Count; i++) {
+          o2Dots += `<circle cx="${130 + i * 28}" cy="${58 + (i % 2) * 16}" r="7" fill="#FB7185" /><text x="${130 + i * 28}" y="${61 + (i % 2) * 16}" text-anchor="middle" font-size="7" font-weight="900" fill="#FFF">O₂</text>`;
+        }
+        document.getElementById("l1C3Svg").innerHTML = `
+          <rect x="20" y="20" width="320" height="86" rx="18" fill="#DCFCE7" stroke="#22C55E" stroke-width="2" />
+          <text x="180" y="40" text-anchor="middle" font-size="11.5" font-weight="900" fill="#166534">엽육세포 (RuBisCO 단독 수행)</text>
+          ${o2Dots}
+          <circle cx="265" cy="70" r="14" fill="#18181B" />
+          <text x="265" y="73" text-anchor="middle" font-size="8" font-weight="900" fill="#FFF">RuBisCO</text>
+          <!-- Stomata at bottom -->
+          <ellipse cx="${172 - poreGap}" cy="126" rx="22" ry="11" fill="#4ADE80" stroke="#15803D" stroke-width="2" />
+          <ellipse cx="${188 + poreGap}" cy="126" rx="22" ry="11" fill="#4ADE80" stroke="#15803D" stroke-width="2" />
+          <text x="180" y="149" text-anchor="middle" font-size="10.5" font-weight="800" fill="#18181B">기공 열림: ${Math.round(c3StomaOpen * 100)}%</text>
+        `;
+
+        // Dynamic C4 Kranz Anatomy SVG
+        document.getElementById("l1C4Svg").innerHTML = `
+          <!-- Outer Mesophyll Ring -->
+          <ellipse cx="180" cy="68" rx="132" ry="50" fill="#FCE7F3" stroke="#EC4899" stroke-width="2" />
+          <text x="86" y="48" text-anchor="middle" font-size="10" font-weight="900" fill="#9D174D">엽육세포 (PEPC)</text>
+          <!-- Inner Bundle Sheath Cell -->
+          <ellipse cx="180" cy="68" rx="64" ry="30" fill="#FDE68A" stroke="#D97706" stroke-width="2.5" />
+          <text x="180" y="64" text-anchor="middle" font-size="10" font-weight="900" fill="#92400E">유관속초세포</text>
+          <text x="180" y="79" text-anchor="middle" font-size="9.5" font-weight="800" fill="#18181B">CO₂ 농축 → RuBisCO</text>
+          <!-- 4C Malate Pump Arrow -->
+          <path d="M98 68 L112 68" stroke="#18181B" stroke-width="2.6" stroke-linecap="round" />
+          <text x="86" y="84" text-anchor="middle" font-size="9" font-weight="800" fill="#18181B">4탄당 배달 →</text>
+          <!-- Water-saving Stomata -->
+          <ellipse cx="168" cy="130" rx="20" ry="9" fill="#F472B6" stroke="#BE185D" stroke-width="2" />
+          <ellipse cx="192" cy="130" rx="20" ry="9" fill="#F472B6" stroke="#BE185D" stroke-width="2" />
+          <text x="180" y="150" text-anchor="middle" font-size="10.5" font-weight="800" fill="#18181B">절수형 기공 (좁게 열어도 효율 유지)</text>
+        `;
+      }
+
+      document.getElementById("l1Temp").addEventListener("input", updateLab1);
+      document.getElementById("l1Moist").addEventListener("input", updateLab1);
+      document.getElementById("l1PresetWet").addEventListener("click", () => {
+        document.getElementById("l1Temp").value = 20;
+        document.getElementById("l1Moist").value = 85;
+        updateLab1();
+      });
+      document.getElementById("l1PresetDry").addEventListener("click", () => {
+        document.getElementById("l1Temp").value = 39;
+        document.getElementById("l1Moist").value = 15;
+        updateLab1();
+      });
+
+      /* ======================================================================
+         5. TAB 2 — LAB 2: Vegetation Ratio Calculator & Mini Savanna SVG
+         ====================================================================== */
+      function updateLab2(d13C) {
+        const val = clamp(d13C, -12.0, 2.0);
+        const fC4 = calcC4(val);
+        const fC3 = Number((100 - fC4).toFixed(1));
+
+        document.getElementById("l2Slider").value = val.toFixed(2);
+        document.getElementById("l2D13Val").textContent = fmtPermil(val);
+        document.getElementById("l2RatioBadge").textContent = `C₃ ${fC3}% : C₄ ${fC4}%`;
+        document.getElementById("l2C3Bar").style.width = `${fC3}%`;
+        document.getElementById("l2C4Bar").style.width = `${fC4}%`;
+
+        // Live Mini Savanna SVG
+        const isDry = fC4 > 65;
+        const slots = [38, 84, 130, 176, 222, 268, 314, 360];
+        const trees = Math.round((fC3 / 100) * slots.length);
+        let items = "";
+        slots.forEach((x, idx) => {
+          if (idx < trees) {
+            items += drawBroadleafTree(x, 146, 0.85);
+          } else {
+            items += drawSavannaGrass(x - 10, 150, 0.95) + drawSavannaGrass(x + 10, 152, 0.85);
+          }
+        });
+        document.getElementById("l2SavannaSvg").innerHTML = `
+          <rect x="0" y="0" width="400" height="180" fill="${isDry ? "#FEF3C7" : "#D8EEFF"}" />
+          <circle cx="350" cy="36" r="20" fill="#FDE047" opacity="${isDry ? 0.95 : 0.35}" />
+          <path d="M0 140 Q100 128 200 138 T400 136 L400 180 L0 180 Z" fill="${isDry ? "#D9C77A" : "#9FD86B"}" />
+          ${items}
+        `;
+      }
+
+      function initLab2() {
+        const chart = document.getElementById("l2ChartSvg");
+        let bars = "";
+        BASE_DATA.forEach((d, idx) => {
+          const c4 = calcC4(d.c13);
+          const x = 18 + idx * 62;
+          const hC4 = (c4 / 100) * 124;
+          const hC3 = 124 - hC4;
+          bars += `
+            <g class="l2-bar" data-c13="${d.c13}" style="cursor:pointer;">
+              <rect x="${x}" y="14" width="44" height="${hC4}" rx="8" fill="${d.year <= 21500 ? "#F79BE1" : "#9EB5FA"}" />
+              <rect x="${x}" y="${14 + hC4}" width="44" height="${hC3}" rx="8" fill="#C8EE72" />
+              <text x="${x + 22}" y="${14 + hC4 / 2 + 4}" text-anchor="middle" font-size="10" font-weight="900" fill="#18181B">${Math.round(c4)}%</text>
+              <text x="${x + 22}" y="158" text-anchor="middle" font-size="10" font-weight="900" fill="#18181B">${(d.year / 1000).toFixed(1)}k</text>
+            </g>`;
+        });
+        chart.innerHTML = bars;
+        chart.querySelectorAll(".l2-bar").forEach((el) => {
+          el.addEventListener("click", () => updateLab2(parseFloat(el.getAttribute("data-c13"))));
+        });
+        document.getElementById("l2Slider").addEventListener("input", (e) => updateLab2(parseFloat(e.target.value)));
+        updateLab2(-5.64);
+      }
+
+      /* ======================================================================
+         6. TAB 2 — LAB 3: 32-Year Biological Illusion Simulator
+         ====================================================================== */
+      function updateLab3() {
+        const realC4 = parseInt(document.getElementById("l3Real").value, 10);
+        const aba = parseInt(document.getElementById("l3Aba").value, 10);
+        const mic = parseInt(document.getElementById("l3Mic").value, 10);
+
+        document.getElementById("l3RealVal").textContent = `${realC4}%`;
+        document.getElementById("l3AbaVal").textContent = `${aba}%`;
+        document.getElementById("l3MicVal").textContent = `${mic}%`;
+
+        const baseD13 = -12.0 + (realC4 / 100) * 14.0;
+        const appD13 = clamp(baseD13 + (aba / 100) * 2.8 + (mic / 100) * 3.0, -12.0, 2.5);
+        const appC4 = calcC4(appD13);
+        const diff = Number((appC4 - realC4).toFixed(1));
+
+        document.getElementById("l3AppD13").textContent = fmtPermil(appD13);
+        document.getElementById("l3BarRealTxt").textContent = `${realC4.toFixed(1)}%`;
+        document.getElementById("l3BarReal").style.width = `${realC4}%`;
+        document.getElementById("l3BarAppTxt").textContent = `${appC4.toFixed(1)}%`;
+        document.getElementById("l3BarApp").style.width = `${appC4}%`;
+
+        document.getElementById("l3Explain").textContent = diff > 6
+          ? `⚠️ 실제보다 C₄가 +${diff}%p 과대 추정됐어요! ABA 기공 닫힘과 미생물 휴면이 석순 수치를 끌어올린 생물학적 착시예요.`
+          : "✅ 생물학적 착시가 거의 없어 석순 수치가 실제 식생 비율을 잘 반영하고 있어요.";
+
+        const gap = 14 - (aba / 100) * 12;
+        const micOpacity = clamp(1 - mic / 110, 0.18, 1);
+        document.getElementById("l3IllusionSvg").innerHTML = `
+          <!-- Left: C3 Leaf Stomata under ABA -->
+          <rect x="14" y="14" width="176" height="146" rx="16" fill="#F0FDF4" stroke="#86EFAC" stroke-width="2" />
+          <text x="102" y="34" text-anchor="middle" font-size="11" font-weight="900" fill="#166534">C₃ 잎 기공 (ABA ${aba}%)</text>
+          <ellipse cx="${94 - gap}" cy="84" rx="22" ry="12" fill="#4ADE80" stroke="#15803D" stroke-width="2" />
+          <ellipse cx="${110 + gap}" cy="84" rx="22" ry="12" fill="#4ADE80" stroke="#15803D" stroke-width="2" />
+          <text x="102" y="128" text-anchor="middle" font-size="10" font-weight="800" fill="#18181B">${aba > 50 ? "기공 닫힘 → ¹³CO₂ 고정↑" : "기공 열림 → ¹²CO₂ 선호"}</text>
+
+          <!-- Right: Soil Microbes Dormancy -->
+          <rect x="208" y="14" width="178" height="146" rx="16" fill="#FEF3C7" stroke="#FCD34D" stroke-width="2" />
+          <text x="297" y="34" text-anchor="middle" font-size="11" font-weight="900" fill="#92400E">토양 미생물 (휴면 ${mic}%)</text>
+          <g opacity="${micOpacity}">
+            <circle cx="260" cy="84" r="14" fill="#F472B6" />
+            <circle cx="298" cy="74" r="12" fill="#9EB5FA" />
+            <circle cx="332" cy="90" r="13" fill="#C8EE72" />
+            <text x="297" y="114" text-anchor="middle" font-size="10" font-weight="900" fill="#18181B">¹²CO₂ 호흡 공급</text>
+          </g>
+          <text x="297" y="142" text-anchor="middle" font-size="10" font-weight="800" fill="#18181B">${mic > 50 ? "휴면 증가 → δ¹³C 상승↑" : "활발한 호흡 유지"}</text>
+        `;
+      }
+
+      document.getElementById("l3Real").addEventListener("input", updateLab3);
+      document.getElementById("l3Aba").addEventListener("input", updateLab3);
+      document.getElementById("l3Mic").addEventListener("input", updateLab3);
+      document.getElementById("l3Preset21458").addEventListener("click", () => {
+        document.getElementById("l3Real").value = 55;
+        document.getElementById("l3Aba").value = 80;
+        document.getElementById("l3Mic").value = 75;
+        updateLab3();
+      });
+      document.getElementById("l3Preset21426").addEventListener("click", () => {
+        document.getElementById("l3Real").value = 58;
+        document.getElementById("l3Aba").value = 42;
+        document.getElementById("l3Mic").value = 38;
+        updateLab3();
+      });
+
+      /* ======================================================================
+         7. TAB 2 — LAB 4: Future C4 Rice Designer (Realistic Photorespiration)
+         ====================================================================== */
+      const riceMod = { pepc: false, kranz: false, trans: false };
+
+      function updateLab4() {
+        const { pepc, kranz, trans } = riceMod;
+        let photo = 38.0;
+        let yieldPct = 62;
+        let waterTxt = "기본";
+        let circuitTxt = "미작동";
+        let statusMsg = "38°C 가뭄 속 기본 C₃ 벼예요. 3가지 모듈을 모두 켜서 C₄ 벼를 완성해 보세요!";
+
+        if (pepc && kranz && trans) {
+          photo = 2.5; // Realistic C4 photorespiration, NOT 0%
+          yieldPct = 138;
+          waterTxt = "약 45% 절약";
+          circuitTxt = "완벽 작동";
+          statusMsg = "🎉 완성! PEPC·크란츠 구조·수송체가 모두 맞물려 광호흡이 2.5%로 확 줄고 38°C 가뭄에도 황금 이삭이 가득 열렸어요!";
+        } else if (pepc && kranz && !trans) {
+          photo = 24.0;
+          yieldPct = 86;
+          waterTxt = "약 15% 절약";
+          circuitTxt = "배달 통로 부족";
+          statusMsg = "🚚 거의 다 왔어요! 세포 간 유기산 수송체를 켜야 잡은 탄소를 유관속초세포로 배달할 수 있어요.";
+        } else if (pepc && !kranz && !trans) {
+          photo = 38.5;
+          yieldPct = 60;
+          waterTxt = "기본";
+          circuitTxt = "공간 분업 없음";
+          statusMsg = "💡 PEPC 효소만 넣어서는 CO₂가 농축되지 않아 광호흡이 줄지 않아요. 크란츠 구조와 수송체가 함께 필요해요!";
+        } else if (kranz || trans) {
+          photo = 36.0;
+          yieldPct = 65;
+          waterTxt = "기본";
+          circuitTxt = "효소 부족";
+          statusMsg = "🧩 구조나 수송체만으로는 탄소를 먼저 잡을 수 없어요. PEPC 효소와 함께 3가지를 모두 켜 보세요!";
+        }
+
+        document.getElementById("l4YieldBadge").textContent = `예상 수확량 ${yieldPct}%`;
+        document.getElementById("l4PhotoTxt").textContent = `${photo.toFixed(1)}%`;
+        document.getElementById("l4PhotoBar").style.width = `${clamp(photo * 2, 5, 100)}%`;
+        document.getElementById("l4PhotoBar").style.background = photo < 10 ? "#16A34A" : "#E11D48";
+        document.getElementById("l4WaterTxt").textContent = waterTxt;
+        document.getElementById("l4CircuitTxt").textContent = circuitTxt;
+        document.getElementById("l4StatusText").textContent = statusMsg;
+
+        const thriving = pepc && kranz && trans;
+        const stalkColor = thriving ? "#22C55E" : (yieldPct > 75 ? "#84CC16" : "#CA8A04");
+        const earColor = thriving ? "#F59E0B" : "#D6D3D1";
+        let stalks = "";
+        for (let i = 0; i < 5; i++) {
+          const sx = 44 + i * 38;
+          const bend = thriving ? 6 : 24;
+          stalks += `
+            <path d="M${sx} 175 Q${sx - 6} 125 ${sx + bend} 92" stroke="${stalkColor}" stroke-width="5" stroke-linecap="round" fill="none" />
+            <ellipse cx="${sx + bend + 4}" cy="${90}" rx="8" ry="15" transform="rotate(${thriving ? 18 : 48} ${sx + bend + 4} 90)" fill="${earColor}" />`;
+        }
+
+        document.getElementById("l4RiceSvg").innerHTML = `
+          <!-- Left: Rice Field under 38C Sun -->
+          <rect x="0" y="0" width="245" height="195" fill="${thriving ? "#E0F2FE" : "#FFEDD5"}" />
+          <circle cx="208" cy="34" r="20" fill="#FB923C" />
+          <text x="208" y="38" text-anchor="middle" font-size="10" font-weight="900" fill="#FFF">38°C</text>
+          <rect x="0" y="168" width="245" height="27" fill="#A67C52" />
+          ${stalks}
+
+          <!-- Right: Live Circular Kranz Leaf Cross-Section -->
+          <rect x="245" y="0" width="175" height="195" fill="#FFFFFF" />
+          <text x="332" y="24" text-anchor="middle" font-size="11" font-weight="900" fill="#18181B">잎 세포 조립도</text>
+          <circle cx="332" cy="105" r="56" fill="${pepc ? "#C8EE72" : "#F3F5FB"}" stroke="#18181B" stroke-width="2" />
+          <circle cx="332" cy="105" r="32" fill="${kranz ? "#F79BE1" : "#FFFFFF"}" stroke="${kranz ? "#18181B" : "#CBD5E1"}" stroke-width="2.5" stroke-dasharray="${kranz ? "none" : "4 4"}" />
+          ${trans ? `<path d="M284 105 L298 105 M366 105 L380 105" stroke="#18181B" stroke-width="3.5" stroke-linecap="round" />` : ""}
+          <text x="332" y="109" text-anchor="middle" font-size="9.5" font-weight="900" fill="#18181B">${kranz ? "크란츠 OK" : "일반 세포"}</text>
+          <text x="332" y="180" text-anchor="middle" font-size="9.5" font-weight="800" fill="#4B5060">${thriving ? "PEPC+크란츠+수송체 완료" : "모듈을 켜서 조립하세요"}</text>
+        `;
+      }
+
+      function bindToggle(id, key) {
+        const el = document.getElementById(id);
+        const toggle = () => {
+          riceMod[key] = !riceMod[key];
+          el.classList.toggle("on", riceMod[key]);
+          el.classList.toggle("off", !riceMod[key]);
+          el.setAttribute("aria-checked", String(riceMod[key]));
+          updateLab4();
+        };
+        el.addEventListener("click", toggle);
+        el.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            toggle();
+          }
+        });
+      }
+
+      bindToggle("togPepc", "pepc");
+      bindToggle("togKranz", "kranz");
+      bindToggle("togTrans", "trans");
+
+      /* ======================================================================
+         8. TAB 3: Data Table & Custom Data Modal
+         ====================================================================== */
+      function renderDataTable() {
+        const tbody = document.getElementById("dataTableBody");
+        tbody.innerHTML = dataset.map((d) => {
+          const c4 = calcC4(d.c13);
+          const c3 = Number((100 - c4).toFixed(1));
+          return `
+            <tr>
+              <td>약 ${d.year.toLocaleString()}년 전</td>
+              <td>${fmtPermil(d.o18)}</td>
+              <td>${fmtPermil(d.c13)}</td>
+              <td>🌳 ${c3}%</td>
+              <td>🌾 ${c4}%</td>
+              <td><span class="badge ${d.custom ? "badge-dark" : ""}">${d.custom ? "내 데이터" : "NOAA 실제"}</span></td>
+            </tr>`;
+        }).join("");
+      }
+
+      const modal = document.getElementById("addModal");
+      document.getElementById("openModalBtn").addEventListener("click", () => {
+        document.getElementById("modalErr").textContent = "";
+        modal.classList.add("open");
+      });
+      document.getElementById("closeModalBtn").addEventListener("click", () => modal.classList.remove("open"));
+      modal.addEventListener("click", (e) => {
+        if (e.target === modal) modal.classList.remove("open");
+      });
+
+      document.getElementById("saveCustomBtn").addEventListener("click", () => {
+        const y = parseInt(document.getElementById("mYear").value, 10);
+        const o18 = parseFloat(document.getElementById("mO18").value);
+        const c13 = parseFloat(document.getElementById("mC13").value);
+        if (isNaN(y) || isNaN(o18) || isNaN(c13) || y <= 0) {
+          document.getElementById("modalErr").textContent = "연대(양수), δ¹⁸O, δ¹³C 숫자를 모두 입력해 주세요.";
+          return;
+        }
+        dataset.push({ year: y, o18, c13, custom: true });
+        dataset.sort((a, b) => b.year - a.year);
+        selectedIdx = dataset.findIndex((d) => d.year === y && d.c13 === c13);
+        renderTimeMachine();
+        renderDataTable();
+        modal.classList.remove("open");
+        document.getElementById("mYear").value = "";
+        document.getElementById("mO18").value = "";
+        document.getElementById("mC13").value = "";
+      });
+
+      document.getElementById("resetCustomBtn").addEventListener("click", () => {
+        dataset = BASE_DATA.map((d) => ({ ...d }));
+        selectedIdx = 0;
+        renderTimeMachine();
+        renderDataTable();
+      });
+
+      /* ======================================================================
+         9. Initial Render
+         ====================================================================== */
+      renderTimeMachine();
+      updateLab1();
+      initLab2();
+      updateLab3();
+      updateLab4();
+      renderDataTable();
+    })();
+  </script>
+</body>
+</html>
